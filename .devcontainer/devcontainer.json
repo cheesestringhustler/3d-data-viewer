@@ -32,7 +32,15 @@
 		"LIBGL_ALWAYS_SOFTWARE": "1"
 	},
 	// Configure tool-specific properties.
-	// "customizations": {},
+	"customizations": {
+		"vscode": {
+			"extensions": [
+				"rust-lang.rust-analyzer",
+				// Shows whether the dependencies in Cargo.toml are up to date
+				"fill-labs.dependi"
+			]
+		}
+	},
 	"postStartCommand": {}
 	// Uncomment to connect as root instead. More info: https://aka.ms/dev-containers-non-root.
 }
