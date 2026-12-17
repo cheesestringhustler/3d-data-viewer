@@ -59,11 +59,10 @@ impl<T: Clone + Send + 'static> GPUDataReadback<T> {
                     .map_err(|e| anyhow!("Channel error: {:?}", e))?
                     .map_err(|e| anyhow!("Buffer map error: {:?}", e))?;
 
-                let output_data = buffer
-                    .get_mapped_range(..)
-                    .map_err(|e| anyhow!("Buffer range error: {:?}", e))?;
-                let result = extract_result(&output_data);
-                drop(output_data);
+                let result = match buffer.get_mapped_range(..) {
+                    Ok(output_data) => extract_result(&output_data),
+                    Err(e) => Err(anyhow!("Buffer map range error: {:?}", e).into()),
+                };
                 // Must also run when extraction fails, or the readback wedges forever.
                 buffer.unmap();
                 *pending_read
