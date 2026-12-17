@@ -931,6 +931,8 @@ dependencies = [
 [[package]]
 name = "imbuf"
 version = "0.4.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ddfb04159916e34a5dee4e8a667a53541f4d2a5fa8f2b261a350ecd54bbae47f"
 dependencies = [
  "bytemuck",
  "fearless_simd",
@@ -951,6 +953,8 @@ dependencies = [
 [[package]]
 name = "imbuf-tiff"
 version = "0.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0314a9671e9863aef8b45b4fa550d52e102018f3da8c5d8e8f56fb642aecc6ba"
 dependencies = [
  "bytemuck",
  "imbuf",
