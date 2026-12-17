@@ -1,10 +1,10 @@
 use std::{num::NonZeroU32, ops::Deref, sync::Arc};
 
 use data_viewer_3d::{
+    image_load::load_image,
     interaction::Orientation,
     render::pipeline::FragmentShaderVariant,
     scene::Region,
-    tiff_decode::decode_tiff,
     view::{projection::Translation, transformation::EulerRotationDeg},
 };
 use imask::{ImageDimension, ImaskSet, NonZeroRange, RangeUnchecked, SortedRanges, WithBounds};
@@ -176,8 +176,8 @@ impl WasmViewer {
     }
 
     pub async fn set_topology(&self, data: Vec<u8>) -> Result<(), JsValue> {
-        let image = decode_tiff::<f32, _>(std::io::Cursor::new(&data))
-            .map_err(|e| JsValue::from_str(&format!("Error: {}", e)))?;
+        let image =
+            load_image::<f32>(&data).map_err(|e| JsValue::from_str(&format!("Error: {}", e)))?;
         self.send_event(UserEvent::SetTopology(image))
     }
 
@@ -185,8 +185,8 @@ impl WasmViewer {
     /// with the same dimensions (width*height) as the topology image.
     /// Invalid pixels will create holes in the rendered mesh.
     pub async fn set_topology_masked(&self, data: Vec<u8>, mask: Vec<u8>) -> Result<(), JsValue> {
-        let image = decode_tiff::<f32, _>(std::io::Cursor::new(&data))
-            .map_err(|e| JsValue::from_str(&format!("Error: {}", e)))?;
+        let image =
+            load_image::<f32>(&data).map_err(|e| JsValue::from_str(&format!("Error: {}", e)))?;
         let expected_len = (image.width().get() * image.height().get()) as usize;
         if mask.len() != expected_len {
             return Err(JsValue::from_str(&format!(
@@ -201,8 +201,8 @@ impl WasmViewer {
     }
 
     pub async fn set_texture(&self, data: Vec<u8>) -> Result<(), JsValue> {
-        let image = decode_tiff::<u16, _>(std::io::Cursor::new(&data))
-            .map_err(|e| JsValue::from_str(&format!("Error: {}", e)))?;
+        let image =
+            load_image::<u16>(&data).map_err(|e| JsValue::from_str(&format!("Error: {}", e)))?;
         self.send_event(UserEvent::SetTexture(image))
     }
 

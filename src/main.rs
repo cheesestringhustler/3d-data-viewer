@@ -563,8 +563,8 @@ pub fn run() -> anyhow::Result<()> {
         .format_timestamp_secs()
         .init();
 
-    let file = std::fs::File::open("example-img.tiff")?;
-    let data = data_viewer_3d::tiff_decode::decode_tiff::<f32, _>(file)?;
+    let file = std::fs::read("example-img.tiff")?;
+    let data = data_viewer_3d::image_load::load_image::<f32>(&file)?;
     let event_loop = EventLoop::with_user_event().build()?;
     let proxy = event_loop.create_proxy();
     proxy

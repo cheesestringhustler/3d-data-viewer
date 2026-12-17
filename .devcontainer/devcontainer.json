@@ -24,7 +24,7 @@
 	// Use 'postCreateCommand' to run commands after the container is created.
 	"postCreateCommand": {
 		"display_tools": "sudo apt update && sudo apt install -y xauth x11-apps mesa-utils libgl1-mesa-glx libxkbcommon-x11-0 libxkbcommon-dev",
-		"install_wasm_toolchain": "rustup target add wasm32-unknown-unknown && cargo install wasm-bindgen-cli --version 0.2.104"
+		"install_wasm_toolchain": "rustup target add wasm32-unknown-unknown && cargo install wasm-bindgen-cli --version 0.2.126"
 	},
 	"remoteEnv": {
 		"WAYLAND_DISPLAY": "",
