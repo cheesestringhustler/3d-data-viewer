@@ -31,6 +31,7 @@ mod wasm_commands {
 mod events;
 mod keyboard;
 mod mouse;
+mod offscreen_target;
 #[cfg(target_arch = "wasm32")]
 mod wasm_viewer;
 
@@ -51,6 +52,7 @@ use crate::{
     events::{ErrorEvent, Event, SystemEvent, UserEvent},
     keyboard::Keyboard,
     mouse::Mouse,
+    offscreen_target::OffscreenTarget,
 };
 
 #[derive(thiserror::Error, Debug)]
@@ -71,6 +73,8 @@ struct State {
     queue: Arc<wgpu::Queue>,
     surface: wgpu::Surface<'static>,
     surface_format: wgpu::TextureFormat,
+    /// `None` if the surface itself can be copied from
+    offscreen: Option<OffscreenTarget>,
     texture_bind_group_layout: wgpu::BindGroupLayout,
     renderer: Renderer,
     interaction: Interaction,
@@ -86,10 +90,16 @@ struct State {
 
 impl State {
     async fn new(window: Arc<Window>) -> Result<State, InitializationError> {
-        let instance =
-            wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle_from_env());
+        // The GL backend can only present to a window if it knows the display.
+        let instance = wgpu::Instance::new(
+            wgpu::InstanceDescriptor::new_with_display_handle_from_env(Box::new(window.clone())),
+        );
+        let surface = instance.create_surface(window.clone())?;
         let adapter = instance
-            .request_adapter(&wgpu::RequestAdapterOptions::default())
+            .request_adapter(&wgpu::RequestAdapterOptions {
+                compatible_surface: Some(&surface),
+                ..Default::default()
+            })
             .await?;
         let (device, queue) = adapter
             .request_device(&wgpu::DeviceDescriptor {
@@ -104,7 +114,6 @@ impl State {
         let device = Arc::new(device);
         let queue = Arc::new(queue);
 
-        let surface = instance.create_surface(window.clone())?;
         let cap = surface.get_capabilities(&adapter);
         let surface_format = cap.formats[0];
 
@@ -113,6 +122,16 @@ impl State {
         let size = window.inner_size();
         let width = NonZeroU32::new(size.width.max(1)).expect("Takes the maximum of value and 1");
         let height = NonZeroU32::new(size.height.max(1)).expect("Takes the maximum of value and 1");
+        // Browsers can always copy from a canvas, but wgpu doesn't report it there.
+        let can_copy_surface = cap.usages.contains(wgpu::TextureUsages::COPY_SRC)
+            || adapter.get_info().backend == wgpu::Backend::BrowserWebGpu;
+        let offscreen = (!can_copy_surface).then(|| {
+            OffscreenTarget::new(
+                &device,
+                surface_format.add_srgb_suffix(),
+                (width.get(), height.get()),
+            )
+        });
         let interaction = Interaction::new(&device, width.get() as f32 / height.get() as f32);
         let pixel_picker = PixelPicker::new(&device, (width.get(), height.get()));
         let image_capture = Capture::new(&device, DataSize { width, height }, surface_format);
@@ -136,6 +155,7 @@ impl State {
             queue,
             surface,
             surface_format,
+            offscreen,
             texture_bind_group_layout,
             renderer,
             interaction,
@@ -153,8 +173,14 @@ impl State {
     }
 
     fn configure_surface(&mut self, window_size: PhysicalSize<u32>) {
+        let mut usage = wgpu::TextureUsages::RENDER_ATTACHMENT;
+        if let Some(offscreen) = &mut self.offscreen {
+            offscreen.resize(&self.device, window_size.into());
+        } else {
+            usage |= wgpu::TextureUsages::COPY_SRC;
+        }
         let surface_config = wgpu::SurfaceConfiguration {
-            usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
+            usage,
             format: self.surface_format,
             color_space: wgpu::SurfaceColorSpace::Auto,
             // Request compatibility with the sRGB-format texture view we're going to create later.
@@ -188,14 +214,21 @@ impl State {
                 format: Some(self.surface_format.add_srgb_suffix()),
                 ..Default::default()
             });
+        let (target_view, target_texture) = match &self.offscreen {
+            Some(offscreen) => (offscreen.view(), offscreen.texture()),
+            None => (&surface_view, &surface_texture.texture),
+        };
         self.renderer.render(
-            &surface_view,
-            &surface_texture.texture,
+            target_view,
+            target_texture,
             &self.interaction,
             &self.pixel_picker,
             &self.image_capture,
             scene,
         );
+        if let Some(offscreen) = &self.offscreen {
+            offscreen.blit_to(&self.device, &self.queue, &surface_view);
+        }
         self.window.pre_present_notify();
         self.queue.present(surface_texture);
     }
