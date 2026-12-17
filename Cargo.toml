@@ -18,7 +18,7 @@ bytemuck = "1.24.0"
 env_logger = { version = "0.11.8", optional = true }
 fontdue = "0.9"
 futures = "0.3"
-image = { version = "0.25.9", default-features = false, features = ["png"] }
+image = { version = "0.25.9", default-features = false }
 imask = { git = "https://github.com/mineichen/imask.git", features = ["serde"] }
 imbuf = "0.4"
 imbuf-image = "0.1"
