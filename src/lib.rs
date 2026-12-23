@@ -7,12 +7,12 @@
 //! an existing wgpu device.
 
 pub mod gpu_data;
+pub mod image_load;
 pub mod index_buffer;
 pub mod interaction;
 pub mod mip;
 pub mod render;
 pub mod scene;
-pub mod tiff_decode;
 pub mod vertex_buffer;
 pub mod view;
 
